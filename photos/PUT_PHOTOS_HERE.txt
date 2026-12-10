@@ -1,1 +1,3 @@
-
+Apni photos (1.jpg, 2.jpg, 3.jpg ...) is folder me daal do.
+Agar koi photo nahi daalogi/daaloge to "yaadein" wala page apne-aap skip ho jayega.
+Captions app.py me PHOTO_CAPTIONS me likh sakte ho.
