@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14081f">
+<link rel="icon" href="data:,">
+<title>चैट — {{ cfg.you }} ♥ {{ cfg.her }}</title>
+<style>
+:root{
+  --bg:#14081f; --rose:#ff5d9b; --rose2:#ff2e7e;
+  --sans:"Nirmala UI","Noto Sans Devanagari","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--sans);color:#fff;background-color:var(--bg);
+  background-image:
+    radial-gradient(900px 600px at 12% 0%,#5a1b4e,rgba(90,27,78,0) 70%),
+    radial-gradient(800px 600px at 100% 100%,#2b1b66,rgba(43,27,102,0) 70%);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.head{
+  padding:14px 16px;display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(8px);
+}
+.back{
+  color:#fff;text-decoration:none;font-size:1.4rem;padding:4px 10px;border-radius:10px;
+  background:rgba(255,255,255,.1);
+}
+.head .title{font-weight:700;font-size:1.05rem}
+.head .title b{color:var(--rose)}
+.head .who{margin-left:auto;font-size:.8rem;opacity:.8}
+.who select{
+  background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);
+  border-radius:8px;padding:6px 8px;font-family:inherit;font-size:.85rem;
+}
+#msgs{
+  flex:1;overflow-y:auto;padding:16px 12px 6px;display:flex;flex-direction:column;gap:8px;
+  scroll-behavior:smooth;
+}
+.msg{
+  max-width:78%;padding:10px 14px;border-radius:18px;font-size:1rem;line-height:1.5;
+  word-wrap:break-word;animation:pop .25s ease;
+}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+.msg.me{
+  align-self:flex-end;
+  background:linear-gradient(135deg,var(--rose),var(--rose2));
+  border-bottom-right-radius:5px;
+}
+.msg.them{
+  align-self:flex-start;
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.18);
+  border-bottom-left-radius:5px;
+}
+.msg .t{display:block;font-size:.7rem;opacity:.75;margin-top:4px;text-align:right}
+.empty{
+  margin:auto;text-align:center;opacity:.6;font-size:.95rem;line-height:1.8;
+}
+.form{
+  display:flex;gap:8px;padding:10px 12px 14px;
+  background:rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.1);
+}
+.form input[type=text]{
+  flex:1;padding:14px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:1rem;outline:none;
+}
+.form input[type=text]::placeholder{color:rgba(255,255,255,.5)}
+.form input[type=text]:focus{border-color:var(--rose)}
+.form button{
+  border:0;cursor:pointer;border-radius:50%;width:52px;height:52px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--rose),var(--rose2));
+  color:#fff;font-size:1.3rem;box-shadow:0 6px 20px rgba(255,46,126,.5);
+  transition:transform .15s;
+}
+.form button:active{transform:scale(.92)}
+#typing{height:18px;padding:0 16px 6px;font-size:.8rem;opacity:.7}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <a class="back" href="/">←</a>
+  <div class="title"><b>{{ cfg.you }}</b> ♥ <b>{{ cfg.her }}</b></div>
+  <div class="who">
+    <select id="who">
+      <option value="rahul">{{ cfg.you }}</option>
+      <option value="priya">{{ cfg.her }}</option>
+    </select>
+  </div>
+</div>
+
+<div id="msgs"><div class="empty" id="empty">अभी कोई मैसेज नहीं…<br>कुछ प्यार भरी बातें लिखो 💕</div></div>
+<div id="typing"></div>
+
+<form class="form" id="form">
+  <input type="text" id="inp" placeholder="मैसेज लिखो…" autocomplete="off" maxlength="500">
+  <button type="submit" aria-label="भेजें">➤</button>
+</form>
+
+<script>
+const ME_DEFAULT = 'rahul';
+let me = localStorage.getItem('chat_who') || ME_DEFAULT;
+let renderedCount = 0;
+
+const msgsEl = document.getElementById('msgs');
+const emptyEl = document.getElementById('empty');
+const inp = document.getElementById('inp');
+const whoSel = document.getElementById('who');
+
+whoSel.value = me;
+whoSel.addEventListener('change', function(){
+  me = whoSel.value;
+  localStorage.setItem('chat_who', me);
+  renderedCount = 0;
+  msgsEl.innerHTML = '';
+  msgsEl.appendChild(emptyEl);
+  poll();
+});
+
+function scrollBottom(){
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+function addMsg(m){
+  if (emptyEl.parentNode) emptyEl.remove();
+  const div = document.createElement('div');
+  div.className = 'msg ' + (m.from === me ? 'me' : 'them');
+  const span = document.createElement('span');
+  span.textContent = m.text;
+  const time = document.createElement('span');
+  time.className = 't'; time.textContent = m.time || '';
+  div.appendChild(span); div.appendChild(time);
+  msgsEl.appendChild(div);
+  scrollBottom();
+}
+
+function renderAll(list){
+  msgsEl.innerHTML = '';
+  if (!list.length){
+    msgsEl.appendChild(emptyEl);
+  } else {
+    list.forEach(addMsg);
+  }
+  scrollBottom();
+}
+
+async function poll(){
+  try{
+    const r = await fetch('/chat/messages?since=0', {cache:'no-store'});
+    const data = await r.json();
+    const list = data.messages || [];
+    if (list.length < renderedCount){
+      renderAll(list);
+      renderedCount = list.length;
+      return;
+    }
+    const newOnes = list.slice(renderedCount);
+    newOnes.forEach(addMsg);
+    renderedCount = list.length;
+  } catch(e){}
+}
+
+async function send(){
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  try{
+    await fetch('/chat/send', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({from: me, text: text})
+    });
+    await poll();
+    scrollBottom();
+  } catch(e){
+    alert('भेजना नहीं हो पाया, फिर कोशिश करो');
+  }
+}
+
+document.getElementById('form').addEventListener('submit', function(e){
+  e.preventDefault();
+  send();
+});
+
+poll();
+setInterval(poll, 1500);
+</script>
+</body>
+</html>
