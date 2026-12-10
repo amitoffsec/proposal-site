@@ -24,7 +24,7 @@ An interactive, romantic proposal website built with **Flask** and vanilla JavaS
 ## 🚀 Run Locally
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/proposal-site.git
+git clone amitoffsec/proposal-site
 cd proposal-site
 pip install -r requirements.txt
 python app.py
