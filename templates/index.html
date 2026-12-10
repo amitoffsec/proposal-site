@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14081f">
+<link rel="icon" href="data:,">
+<title>{{ cfg.her }}, तुम्हारे लिए कुछ है 💌</title>
+<style>
+:root{
+  --bg:#14081f; --rose:#ff5d9b; --rose2:#ff2e7e;
+  --serif:Georgia,"Noto Serif Devanagari","Nirmala UI",serif;
+  --sans:"Nirmala UI","Noto Sans Devanagari","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --script:"Segoe Script","Snell Roundhand","Brush Script MT","Lucida Handwriting",cursive;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--sans);color:#fff;overflow:hidden;touch-action:manipulation;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(900px 600px at 12% 0%,#5a1b4e,rgba(90,27,78,0) 70%),
+    radial-gradient(800px 600px at 100% 100%,#2b1b66,rgba(43,27,102,0) 70%);
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#bg{z-index:0}
+#fx{z-index:20}
+.glow{position:fixed;inset:0;z-index:0;opacity:0;transition:opacity 2s;pointer-events:none;
+  background:radial-gradient(700px 520px at 50% 40%,rgba(255,93,155,.38),rgba(255,93,155,0) 70%)}
+body.celebrate .glow{opacity:1}
+
+/* ---------- दृश्य ---------- */
+.scene{
+  position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;
+  padding:24px 20px;text-align:center;overflow-y:auto;
+  opacity:0;visibility:hidden;transform:translateY(18px) scale(.985);
+  transition:opacity .7s ease,transform .7s ease,visibility 0s linear .7s;
+}
+.scene::before,.scene::after{content:"";flex:1 0 0}
+.scene.active{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+
+.eyebrow{letter-spacing:.3em;font-size:.72rem;text-transform:uppercase;opacity:.7;margin-bottom:12px}
+.title{font-family:var(--serif);font-weight:700;font-size:clamp(1.8rem,6vw,2.7rem);line-height:1.3}
+.grad{background:linear-gradient(90deg,#ffc2dc,#ff5d9b 50%,#c9a4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.script{font-family:var(--script)}
+
+.btn{
+  appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:1.05rem;color:#fff;
+  padding:14px 34px;border-radius:999px;
+  background:linear-gradient(135deg,var(--rose),var(--rose2));
+  box-shadow:0 10px 30px rgba(255,46,126,.45);transition:transform .2s,box-shadow .2s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(255,46,126,.6)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);box-shadow:none}
+.btn.small{padding:12px 20px;font-size:1.2rem;line-height:1}
+
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.22)}30%{transform:scale(1)}45%{transform:scale(1.16)}}
+@keyframes bob{50%{transform:translateY(7px)}}
+@keyframes floaty{50%{transform:translateY(-9px)}}
+@keyframes glow{50%{box-shadow:0 12px 46px rgba(255,46,126,.9)}}
+
+/* ---------- लिफ़ाफ़ा ---------- */
+.envelope{
+  position:relative;width:min(310px,78vw);aspect-ratio:3/2;margin:38px 0 16px;cursor:pointer;
+  perspective:900px;animation:floaty 4.5s ease-in-out infinite;outline:none;
+}
+.env-back{position:absolute;inset:0;background:#e58aa8;border-radius:10px;box-shadow:0 26px 55px rgba(0,0,0,.55)}
+.env-paper{
+  position:absolute;left:7%;right:7%;top:6%;height:88%;z-index:2;background:#fff7f0;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;color:#a43b63;font-family:var(--serif);font-size:1rem;
+  transition:transform .9s cubic-bezier(.2,.9,.2,1) .35s;
+}
+.env-front{
+  position:absolute;inset:0;z-index:3;background:linear-gradient(180deg,#f7b7cb,#f29bb7);
+  clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%);
+}
+.env-flap{
+  position:absolute;left:0;right:0;top:0;height:60%;z-index:4;transform-origin:top;
+  background:linear-gradient(180deg,#f9c6d6,#f09ab6);clip-path:polygon(0 0,100% 0,50% 100%);
+  transition:transform .6s ease,background .3s ease .15s,z-index 0s linear .3s;
+}
+.seal{
+  position:absolute;left:50%;top:54%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:5;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ff8fb5,#d6215f);display:grid;place-items:center;
+  font-size:1.4rem;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.4);animation:beat 1.4s infinite;transition:opacity .3s;
+}
+.envelope.open .env-flap{transform:rotateX(180deg);background:#d77a99;z-index:1}
+.envelope.open .env-paper{transform:translateY(-62%)}
+.envelope.open .seal{opacity:0}
+.tap{margin-top:14px;font-size:.98rem;opacity:.85;animation:bob 1.6s ease-in-out infinite;transition:opacity .3s}
+.scene .title,.scene .eyebrow{transition:opacity .5s}
+.scene.opening .title,.scene.opening .eyebrow{opacity:0}
+
+/* ---------- खत ---------- */
+.paper{
+  position:relative;width:min(560px,100%);background:#fff7f0;color:#5a2a3d;border-radius:20px;
+  padding:34px 30px 26px;text-align:left;box-shadow:0 30px 70px rgba(0,0,0,.55);
+}
+.paper::before{content:"";position:absolute;inset:10px;border:1px dashed rgba(164,59,99,.3);border-radius:14px;pointer-events:none}
+.hello{font-family:var(--serif);font-weight:700;font-size:1.5rem;color:#b03a6a;margin-bottom:12px}
+.line{font-size:1.1rem;line-height:1.95;margin:6px 0}
+.word{display:inline-block;margin-right:.28em;opacity:0;transform:translateY(8px);animation:wordIn .5s ease forwards}
+@keyframes wordIn{to{opacity:1;transform:none}}
+.sign{margin-top:14px;text-align:right;font-family:var(--script);font-size:1.7rem;color:#b03a6a;opacity:0;transition:opacity .9s}
+.sign.show{opacity:1}
+.next-wrap{margin-top:24px}
+
+/* ---------- फ़ोटो ---------- */
+.polaroid{
+  background:#fff;padding:12px 12px 16px;border-radius:6px;width:min(320px,76vw);margin-top:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);transform:rotate(-2.5deg);
+}
+.ph{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#eee;border-radius:2px;transition:opacity .35s}
+.cap{color:#5a2a3d;font-family:var(--script),var(--serif);font-size:1.25rem;min-height:1.7em;margin-top:12px}
+.dots{display:flex;gap:8px;justify-content:center;margin:20px 0 4px}
+.dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3);transition:all .3s}
+.dot.on{background:var(--rose);transform:scale(1.4)}
+.pnav{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:16px}
+
+/* ---------- सवाल ---------- */
+.q-heart{font-size:4rem;animation:beat 1.3s infinite;display:inline-block}
+.q-title{margin-top:10px}
+.row{display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;margin-top:34px}
+#yesWrap{transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+#yes{animation:glow 1.8s infinite}
+#no{
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);box-shadow:none;
+  transition:transform .45s cubic-bezier(.2,1,.3,1);position:relative;z-index:6;
+}
+.hint{margin-top:30px;min-height:1.7em;opacity:.9;font-size:1rem}
+
+/* ---------- जश्न ---------- */
+.yes-heart{font-size:5rem;animation:beat 1.1s infinite;display:inline-block}
+.yes-lines p{font-size:1.1rem;line-height:1.8;margin:8px 0;opacity:.95}
+.meter{width:min(360px,82vw);margin:24px auto 6px}
+.meter .lab{display:flex;justify-content:space-between;font-size:.92rem;margin-bottom:8px;opacity:.95}
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#ff8fb5,#ff2e7e,#ffd36e);transition:width 2.4s cubic-bezier(.2,.8,.2,1)}
+.names{font-family:var(--script);font-size:2.1rem;margin-top:20px}
+.note{margin-top:14px;font-size:.95rem;opacity:.85}
+
+/* ---------- FIXED चैट पैनल ---------- */
+#chatPanel{
+  position:fixed;
+  right:16px;
+  top:50%;
+  transform:translateY(-50%) translateX(120%);
+  width:340px;
+  max-width:calc(100vw - 32px);
+  height:min(520px,78vh);
+  z-index:25;
+  display:flex;
+  flex-direction:column;
+  background:rgba(30,15,45,.85);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:18px;
+  backdrop-filter:blur(12px);
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  overflow:hidden;
+  opacity:0;
+  pointer-events:none;
+  transition:transform .6s cubic-bezier(.2,.9,.2,1),opacity .4s ease;
+}
+body.chat-on #chatPanel{
+  transform:translateY(-50%) translateX(0);
+  opacity:1;
+  pointer-events:auto;
+}
+@media (min-width:900px){
+  body.chat-on #s-q.active,
+  body.chat-on #s-yes.active{
+    padding-right:380px;
+  }
+}
+
+.chat-head{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 12px;
+  background:rgba(255,255,255,.08);
+  border-bottom:1px solid rgba(255,255,255,.12);
+  font-size:.9rem;
+}
+.chat-head .ttl{font-weight:700}
+.chat-head .ttl b{color:var(--rose)}
+.chat-head select{
+  margin-left:auto;
+  background:rgba(255,255,255,.12);color:#fff;
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:8px;padding:5px 8px;
+  font-family:inherit;font-size:.8rem;
+}
+.chat-msgs{
+  flex:1;overflow-y:auto;padding:10px 10px 4px;
+  display:flex;flex-direction:column;gap:6px;
+  font-size:.92rem;
+  scroll-behavior:smooth;
+}
+.chat-msgs .empty-chat{
+  margin:auto;text-align:center;opacity:.55;font-size:.85rem;line-height:1.7;
+}
+.cmsg{
+  max-width:82%;padding:8px 12px;border-radius:14px;line-height:1.4;word-wrap:break-word;
+  animation:pop .2s ease;
+}
+@keyframes pop{from{opacity:0;transform:translateY(5px) scale(.97)}to{opacity:1;transform:none}}
+.cmsg.me{align-self:flex-end;background:linear-gradient(135deg,var(--rose),var(--rose2));border-bottom-right-radius:4px}
+.cmsg.them{align-self:flex-start;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.2);border-bottom-left-radius:4px}
+.cmsg .t{display:block;font-size:.65rem;opacity:.75;margin-top:3px;text-align:right}
+.chat-form{
+  display:flex;gap:6px;padding:8px 10px 10px;
+  border-top:1px solid rgba(255,255,255,.12);
+}
+.chat-form input{
+  flex:1;padding:10px 14px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.1);color:#fff;
+  font:inherit;font-size:.9rem;outline:none;
+}
+.chat-form input::placeholder{color:rgba(255,255,255,.5)}
+.chat-form input:focus{border-color:var(--rose)}
+.chat-form button{
+  border:0;cursor:pointer;border-radius:50%;width:40px;height:40px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--rose),var(--rose2));
+  color:#fff;font-size:1rem;
+  box-shadow:0 4px 14px rgba(255,46,126,.5);
+  transition:transform .15s;
+}
+.chat-form button:active{transform:scale(.92)}
+
+@media (max-width:899px){
+  #chatPanel{
+    left:12px;right:12px;top:auto;bottom:12px;
+    width:auto;max-width:none;height:300px;
+    transform:translateY(120%);
+  }
+  body.chat-on #chatPanel{
+    transform:translateY(0);
+  }
+  body.chat-on #s-q.active,
+  body.chat-on #s-yes.active{
+    padding-bottom:320px;
+  }
+}
+
+.music{
+  position:fixed;right:14px;bottom:14px;z-index:30;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font-size:1.1rem;
+  cursor:pointer;display:none;place-items:center;
+}
+.music.show{display:grid}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<canvas id="bg"></canvas>
+<canvas id="fx"></canvas>
+
+<!-- 1. लिफ़ाफ़ा -->
+<section class="scene active" id="s-env">
+  <div class="eyebrow">ek khas baat</div>
+  <h1 class="title"><span class="grad">{{ cfg.her }}</span>, तुम्हारे लिए<br>कुछ है…</h1>
+  <div class="envelope" id="env" role="button" tabindex="0" aria-label="लिफ़ाफ़ा खोलो">
+    <div class="env-back"></div>
+    <div class="env-paper"><span>For {{ cfg.her }} 💌</span></div>
+    <div class="env-front"></div>
+    <div class="env-flap"></div>
+    <div class="seal">♥</div>
+  </div>
+  <div class="tap" id="tap">लिफ़ाफ़े को छुओ 👆</div>
+</section>
+
+<!-- 2. खत -->
+<section class="scene" id="s-letter">
+  <div class="paper">
+    <div class="hello" id="hello"></div>
+    <div id="lines"></div>
+    <div class="sign" id="sign"></div>
+  </div>
+  <div class="next-wrap"><button class="btn" id="next">आगे ▸</button></div>
+</section>
+
+<!-- 3. यादें -->
+<section class="scene" id="s-photos">
+  <div class="eyebrow">हमारी यादें</div>
+  <h2 class="title"><span class="grad">हमारे खूबसूरत पल</span> 📸</h2>
+  <div class="polaroid"><img class="ph" id="ph" alt=""><div class="cap" id="cap"></div></div>
+  <div class="dots" id="dots"></div>
+  <div class="pnav">
+    <button class="btn ghost small" id="pprev" aria-label="पिछली">‹</button>
+    <button class="btn" id="pcont">आगे ▸</button>
+    <button class="btn ghost small" id="pnext" aria-label="अगली">›</button>
+  </div>
+</section>
+
+<!-- 4. सवाल -->
+<section class="scene" id="s-q">
+  <div class="q-heart">💍</div>
+  <h2 class="title q-title"><span class="grad" id="qName"></span><br><span id="qText"></span></h2>
+  <div class="row">
+    <div id="yesWrap"><button class="btn" id="yes">हाँ 💖</button></div>
+    <button class="btn" id="no">नहीं 😢</button>
+  </div>
+  <div class="hint" id="hint"></div>
+</section>
+
+<!-- 5. जश्न -->
+<section class="scene" id="s-yes">
+  <div class="yes-heart">💖</div>
+  <h2 class="title grad" id="yesTitle"></h2>
+  <div class="yes-lines" id="yesLines"></div>
+  <div class="meter">
+    <div class="lab"><span>हमारा प्यार</span><b id="pct">0%</b></div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+  </div>
+  <div class="note" id="tries"></div>
+  <div class="names" id="names"></div>
+  <div class="note">📸 इस पल का screenshot ज़रूर ले लेना</div>
+</section>
+
+<!-- 🔥 FIXED चैट पैनल -->
+<aside id="chatPanel" aria-label="चैट">
+  <div class="chat-head">
+    <span class="ttl"><b>{{ cfg.you }}</b> ♥ <b>{{ cfg.her }}</b> चैट</span>
+    <select id="chatWho">
+      <option value="rahul">{{ cfg.you }}</option>
+      <option value="priya">{{ cfg.her }}</option>
+    </select>
+  </div>
+  <div class="chat-msgs" id="chatMsgs">
+    <div class="empty-chat" id="chatEmpty">अभी कोई मैसेज नहीं…<br>कुछ प्यार भरी बातें लिखो 💕</div>
+  </div>
+  <form class="chat-form" id="chatForm">
+    <input type="text" id="chatInp" placeholder="मैसेज लिखो…" autocomplete="off" maxlength="500">
+    <button type="submit" aria-label="भेजें">➤</button>
+  </form>
+</aside>
+
+{% if cfg.music %}
+<!-- 🔥 बदलाव: music अब /photos/music.mp3 से आएगा -->
+<audio id="audio" loop preload="none" src="/photos/music.mp3"></audio>
+<button class="music" id="music" aria-label="संगीत">🎵</button>
+{% endif %}
+
+<script>
+const CFG = {{ cfg|tojson }};
+const $ = (s) => document.querySelector(s);
+const scenes = document.querySelectorAll('.scene');
+
+const CHAT_SCENES = ['s-q', 's-yes'];
+
+function go(id){
+  scenes.forEach(s => s.classList.toggle('active', s.id === id));
+  document.body.classList.toggle('chat-on', CHAT_SCENES.includes(id));
+}
+
+function ping(e, extra){
+  const q = new URLSearchParams(Object.assign({ e: e }, extra || {})).toString();
+  try { fetch('/event?' + q, { cache: 'no-store', keepalive: true }).catch(function(){}); } catch (_) {}
+}
+
+/* ======== बैकग्राउंड एनिमेशन ======== */
+(function(){
+  const c = document.getElementById('bg'), x = c.getContext('2d');
+  let W = 0, H = 0, dpr = 1, run = true;
+  function size(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    c.width = W * dpr; c.height = H * dpr;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  size(); addEventListener('resize', size);
+
+  function sprite(color){
+    const s = document.createElement('canvas'); s.width = s.height = 64;
+    const g = s.getContext('2d'); g.fillStyle = color; g.beginPath();
+    g.moveTo(32,56); g.bezierCurveTo(6,38,4,16,20,10); g.bezierCurveTo(28,7,32,14,32,18);
+    g.bezierCurveTo(32,14,36,7,44,10); g.bezierCurveTo(60,16,58,38,32,56); g.fill();
+    return s;
+  }
+  const sprites = ['#ff5d9b','#ff9ec4','#c9a4ff','#ffd0e1'].map(sprite);
+  const low = (navigator.hardwareConcurrency || 4) <= 4;
+
+  const stars = Array.from({ length: low ? 40 : 80 }, function(){
+    return { x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .4, p: Math.random() * 6.28, s: .01 + Math.random() * .03 };
+  });
+  function mk(init){
+    return { x: Math.random(), y: init ? Math.random() : 1.1, z: 12 + Math.random() * 30,
+             v: .0006 + Math.random() * .001, w: Math.random() * 6.28, ws: .01 + Math.random() * .02,
+             a: .12 + Math.random() * .38, sp: sprites[(Math.random() * sprites.length) | 0] };
+  }
+  const hearts = Array.from({ length: low ? 12 : 22 }, function(){ return mk(true); });
+
+  function frame(){
+    if (!run) return;
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = '#fff';
+    for (const s of stars){
+      s.p += s.s; x.globalAlpha = .25 + .6 * Math.abs(Math.sin(s.p));
+      x.fillRect(s.x * W, s.y * H, s.r, s.r);
+    }
+    for (const h of hearts){
+      h.y -= h.v; h.w += h.ws;
+      x.globalAlpha = h.a;
+      x.drawImage(h.sp, h.x * W + Math.sin(h.w) * 18 - h.z / 2, h.y * H - h.z / 2, h.z, h.z);
+      if (h.y < -.1) Object.assign(h, mk(false));
+    }
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', function(){
+    run = !document.hidden; if (run) requestAnimationFrame(frame);
+  });
+  frame();
+})();
+
+/* ======== FX ======== */
+const FX = (function(){
+  const c = document.getElementById('fx'), x = c.getContext('2d');
+  let W = 0, H = 0, dpr = 1, parts = [], conf = [], running = false, party = false;
+  function size(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    c.width = W * dpr; c.height = H * dpr;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  size(); addEventListener('resize', size);
+  const COL = ['#ff5d9b','#ffd36e','#7ee8c0','#6bb8ff','#ffffff','#c9a4ff','#ff8a65'];
+  const rnd = function(a, b){ return a + Math.random() * (b - a); };
+  function kick(){ if (!running){ running = true; requestAnimationFrame(frame); } }
+  function burst(px, py, n, speed){
+    const c1 = COL[(Math.random() * COL.length) | 0], c2 = COL[(Math.random() * COL.length) | 0];
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * 6.283, sp = rnd(.4, 1) * speed;
+      parts.push({ x: px, y: py, px: px, py: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                   life: 0, max: rnd(55, 95), c: i % 3 ? c1 : c2, s: rnd(1.2, 2.4) });
+    }
+    kick();
+  }
+  function sparkle(px, py){
+    for (let i = 0; i < 10; i++){
+      const a = Math.random() * 6.283, sp = rnd(1, 3.2);
+      parts.push({ x: px, y: py, px: px, py: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1,
+                   life: 0, max: rnd(25, 45), c: i % 2 ? '#ff8fb5' : '#ffd9e6', s: rnd(1.5, 2.6) });
+    }
+    kick();
+  }
+  function confetti(n){
+    for (let i = 0; i < n; i++){
+      conf.push({ x: rnd(0, W), y: rnd(-H, 0), w: rnd(5, 9), h: rnd(8, 14), c: COL[(Math.random() * COL.length) | 0],
+                  vy: rnd(1.6, 3.6), vx: rnd(-.5, .5), r: rnd(0, 6.28), vr: rnd(-.15, .15), ph: rnd(0, 6.28) });
+    }
+    kick();
+  }
+  function frame(){
+    x.clearRect(0, 0, W, H);
+    x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+    for (let i = parts.length - 1; i >= 0; i--){
+      const p = parts[i];
+      p.px = p.x; p.py = p.y;
+      p.vx *= .985; p.vy = p.vy * .985 + .05;
+      p.x += p.vx; p.y += p.vy; p.life++;
+      if (p.life >= p.max){ parts.splice(i, 1); continue; }
+      x.globalAlpha = 1 - p.life / p.max; x.strokeStyle = p.c; x.lineWidth = p.s;
+      x.beginPath(); x.moveTo(p.px, p.py); x.lineTo(p.x, p.y); x.stroke();
+    }
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = .85;
+    for (const q of conf){
+      q.ph += .05; q.y += q.vy; q.x += Math.sin(q.ph) * 1.1 + q.vx; q.r += q.vr;
+      if (q.y > H + 20){ q.y = -20; q.x = rnd(0, W); }
+      x.save(); x.translate(q.x, q.y); x.rotate(q.r); x.fillStyle = q.c;
+      x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); x.restore();
+    }
+    if (parts.length || conf.length || party) requestAnimationFrame(frame);
+    else { running = false; x.clearRect(0, 0, W, H); }
+  }
+  function celebrate(){
+    party = true; confetti(100);
+    const fire = function(){
+      if (document.hidden) return;
+      burst(rnd(W * .15, W * .85), rnd(H * .12, H * .5), rnd(55, 85) | 0, rnd(3.4, 5.2));
+    };
+    for (let i = 0; i < 4; i++) setTimeout(fire, i * 260);
+    setInterval(fire, 900);
+  }
+  return { sparkle: sparkle, burst: burst, celebrate: celebrate };
+})();
+
+document.addEventListener('pointerdown', function(e){
+  if (e.target && (e.target.id === 'no' || e.target.closest('#chatPanel'))) return;
+  FX.sparkle(e.clientX, e.clientY);
+});
+
+/* ======== संगीत ======== */
+const audio = document.getElementById('audio'), mbtn = document.getElementById('music');
+function startMusic(){
+  if (!audio) return;
+  audio.volume = .55;
+  audio.play().then(function(){ mbtn.classList.add('show'); mbtn.textContent = '🎵'; })
+              .catch(function(){ mbtn.classList.add('show'); mbtn.textContent = '🔇'; });
+}
+if (mbtn) mbtn.addEventListener('click', function(){
+  if (audio.paused){ audio.play(); mbtn.textContent = '🎵'; } else { audio.pause(); mbtn.textContent = '🔇'; }
+});
+
+/* ======== 1. लिफ़ाफ़ा ======== */
+const env = $('#env');
+let opened = false;
+function openEnvelope(){
+  if (opened) return; opened = true;
+  env.classList.add('open');
+  $('#s-env').classList.add('opening');
+  $('#tap').style.opacity = 0;
+  ping('envelope'); startMusic();
+  const r = env.getBoundingClientRect();
+  FX.burst(r.left + r.width / 2, r.top + r.height * .4, 40, 3.2);
+  setTimeout(function(){ startLetter(); go('s-letter'); }, 1500);
+}
+env.addEventListener('click', openEnvelope);
+env.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openEnvelope(); }
+});
+
+/* ======== 2. खत ======== */
+let li = 0, letterDone = false;
+function addLine(text){
+  const p = document.createElement('p'); p.className = 'line';
+  text.split(' ').forEach(function(w, i){
+    const s = document.createElement('span'); s.className = 'word';
+    s.textContent = w; s.style.animationDelay = (i * 70) + 'ms'; p.appendChild(s);
+  });
+  $('#lines').appendChild(p);
+}
+function advance(){
+  if (letterDone){ proceed(); return; }
+  if (li < CFG.letter.length){
+    addLine(CFG.letter[li]); li++;
+    ping('line', { n: li, t: CFG.letter.length });
+  }
+  if (li >= CFG.letter.length){
+    letterDone = true;
+    $('#sign').textContent = '— ' + CFG.you;
+    setTimeout(function(){ $('#sign').classList.add('show'); }, 500);
+    $('#next').textContent = 'एक सवाल है… 💌';
+  }
+}
+function startLetter(){
+  $('#hello').textContent = 'प्यारी ' + CFG.her + ',';
+  advance();
+}
+$('#next').addEventListener('click', advance);
+
+function proceed(){ if (CFG.photos.length) startPhotos(); else startQuestion(); }
+
+/* ======== 3. यादें ======== */
+let pi = 0, ptimer = null;
+function showPhoto(i){
+  const n = CFG.photos.length; pi = (i + n) % n;
+  const ph = $('#ph'); ph.style.opacity = 0;
+  setTimeout(function(){
+    ph.onload = ph.onerror = function(){ ph.style.opacity = 1; };
+    ph.src = CFG.photos[pi].src;
+    $('#cap').textContent = CFG.photos[pi].caption || '';
+  }, 200);
+  document.querySelectorAll('.dot').forEach(function(d, k){ d.classList.toggle('on', k === pi); });
+}
+function resetTimer(){
+  clearInterval(ptimer);
+  if (CFG.photos.length > 1) ptimer = setInterval(function(){ showPhoto(pi + 1); }, 3800);
+}
+function startPhotos(){
+  ping('photos');
+  const dots = $('#dots'); dots.innerHTML = '';
+  CFG.photos.forEach(function(){ const d = document.createElement('div'); d.className = 'dot'; dots.appendChild(d); });
+  if (CFG.photos.length < 2){ dots.style.display = 'none'; $('#pprev').style.display = 'none'; $('#pnext').style.display = 'none'; }
+  showPhoto(0); resetTimer(); go('s-photos');
+}
+$('#pprev').addEventListener('click', function(){ showPhoto(pi - 1); resetTimer(); });
+$('#pnext').addEventListener('click', function(){ showPhoto(pi + 1); resetTimer(); });
+$('#pcont').addEventListener('click', startQuestion);
+
+/* ======== 4. सवाल ======== */
+const no = $('#no'), yes = $('#yes'), yesWrap = $('#yesWrap'), hint = $('#hint');
+const noTexts = ['नहीं 😢','पक्का? 🥺','सोच लो ना 🥹','प्लीज़ 🙏','आखिरी मौका 😭','अरे यार 💔','मान जाओ ना 😤','चलो ना 🥰'];
+let noTries = 0, tx = 0, ty = 0, lastRun = 0, answered = false;
+
+function startQuestion(){
+  clearInterval(ptimer);
+  $('#qName').textContent = CFG.her + ',';
+  $('#qText').textContent = CFG.question;
+  ping('question');
+  go('s-q');
+}
+function hintFor(n){
+  if (n === 1) return 'अरे! बटन भाग गया 😄';
+  if (n < 4) return 'हाँ वाला बटन दबा दो ना 💖';
+  if (n < 7) return n + ' बार कोशिश कर ली… अब तो मान जाओ 🥺';
+  return n + ' बार?! तुम्हें पता है जवाब क्या है 😏💖';
+}
+function runAway(px, py){
+  const now = Date.now();
+  if (now - lastRun < 520) return;
+  lastRun = now; noTries++;
+  no.textContent = noTexts[Math.min(noTries, noTexts.length - 1)];
+
+  const r = no.getBoundingClientRect();
+  const ox = r.left - tx, oy = r.top - ty, w = r.width, h = r.height, pad = 16;
+  const yr = yes.getBoundingClientRect();
+  const chat = document.getElementById('chatPanel').getBoundingClientRect();
+  const chatOn = document.body.classList.contains('chat-on');
+  let nx = pad, ny = pad;
+  for (let i = 0; i < 40; i++){
+    nx = pad + Math.random() * Math.max(innerWidth - w - 2 * pad, 1);
+    ny = pad + Math.random() * Math.max(innerHeight - h - 2 * pad, 1);
+    const far = Math.hypot(nx + w / 2 - px, ny + h / 2 - py) > 160;
+    const hitsYes = nx < yr.right + 20 && nx + w > yr.left - 20 && ny < yr.bottom + 20 && ny + h > yr.top - 20;
+    const hitsChat = chatOn && nx < chat.right && nx + w > chat.left && ny < chat.bottom && ny + h > chat.top;
+    if (far && !hitsYes && !hitsChat) break;
+  }
+  tx = nx - ox; ty = ny - oy;
+  no.style.transform = 'translate(' + tx + 'px,' + ty + 'px)';
+  yesWrap.style.transform = 'scale(' + Math.min(1 + noTries * 0.06, 1.5) + ')';
+  hint.textContent = hintFor(noTries);
+  ping('no', { n: noTries });
+}
+no.addEventListener('pointerenter', function(e){ if (e.pointerType === 'mouse') runAway(e.clientX, e.clientY); });
+no.addEventListener('pointermove', function(e){ if (e.pointerType === 'mouse') runAway(e.clientX, e.clientY); });
+no.addEventListener('pointerdown', function(e){ if (e.pointerType !== 'mouse'){ e.preventDefault(); runAway(e.clientX, e.clientY); } });
+no.addEventListener('click', function(e){ runAway(e.clientX || 0, e.clientY || 0); });
+
+yes.addEventListener('click', function(){
+  if (answered) return; answered = true;
+  ping('yes', { n: noTries });
+  celebrate();
+});
+
+/* ======== 5. जश्न ======== */
+function celebrate(){
+  document.body.classList.add('celebrate');
+  $('#yesTitle').textContent = CFG.yesTitle;
+  $('#yesLines').innerHTML = '';
+  CFG.yesLines.forEach(function(t){
+    const p = document.createElement('p'); p.textContent = t; $('#yesLines').appendChild(p);
+  });
+  $('#tries').textContent = noTries > 0
+    ? 'तुमने "नहीं" बटन को ' + noTries + ' बार पकड़ने की कोशिश की 😂'
+    : 'तुमने बिना सोचे हाँ बोल दिया 🥹';
+  $('#names').textContent = CFG.you + ' ♥ ' + CFG.her;
+  go('s-yes');
+  FX.celebrate();
+  setTimeout(function(){ $('#fill').style.width = '100%'; }, 500);
+  let v = 0;
+  const t = setInterval(function(){
+    v += 2; $('#pct').textContent = v + '%';
+    if (v >= 100){ clearInterval(t); $('#pct').textContent = '100% 💯'; }
+  }, 45);
+}
+
+/* ======== चैट लॉजिक ======== */
+(function(){
+  const msgsEl = document.getElementById('chatMsgs');
+  const emptyEl = document.getElementById('chatEmpty');
+  const inp = document.getElementById('chatInp');
+  const whoSel = document.getElementById('chatWho');
+  const form = document.getElementById('chatForm');
+
+  let me = localStorage.getItem('chat_who') || 'rahul';
+  let renderedCount = 0;
+
+  whoSel.value = me;
+  whoSel.addEventListener('change', function(){
+    me = whoSel.value;
+    localStorage.setItem('chat_who', me);
+    renderedCount = 0;
+    msgsEl.innerHTML = '';
+    msgsEl.appendChild(emptyEl);
+    poll();
+  });
+
+  function scrollBottom(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
+
+  function addMsg(m){
+    if (emptyEl.parentNode) emptyEl.remove();
+    const div = document.createElement('div');
+    div.className = 'cmsg ' + (m.from === me ? 'me' : 'them');
+    const span = document.createElement('span');
+    span.textContent = m.text;
+    const time = document.createElement('span');
+    time.className = 't'; time.textContent = m.time || '';
+    div.appendChild(span); div.appendChild(time);
+    msgsEl.appendChild(div);
+    scrollBottom();
+  }
+
+  async function poll(){
+    try{
+      const r = await fetch('/chat/messages?since=0', {cache:'no-store'});
+      const data = await r.json();
+      const list = data.messages || [];
+      if (list.length < renderedCount){
+        msgsEl.innerHTML = '';
+        if (!list.length){ msgsEl.appendChild(emptyEl); }
+        else { list.forEach(addMsg); }
+        renderedCount = list.length;
+        return;
+      }
+      const newOnes = list.slice(renderedCount);
+      newOnes.forEach(addMsg);
+      renderedCount = list.length;
+    } catch(e){}
+  }
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    try{
+      await fetch('/chat/send', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({from: me, text: text})
+      });
+      await poll();
+      scrollBottom();
+    } catch(e){}
+  });
+
+  poll();
+  setInterval(poll, 1500);
+})();
+</script>
+</body>
+</html>
